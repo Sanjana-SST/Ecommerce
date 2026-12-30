@@ -1,32 +1,29 @@
-
-import { createContext, useContext, useState } from "react";
-
-export const AuthContext = createContext();
+import { useState } from "react";
+import AuthContext from "./AuthContextData";
 
 const API_URL = "http://127.0.0.1:8000/api/auth";
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    return JSON.parse(localStorage.getItem("user")) || null;
-  });
+  const [user, setUser] = useState(
+    () => JSON.parse(localStorage.getItem("user")) || null
+  );
 
-  const [admin, setAdmin] = useState(() => {
-    return JSON.parse(localStorage.getItem("admin")) || null;
-  });
+  const [admin, setAdmin] = useState(
+    () => JSON.parse(localStorage.getItem("admin")) || null
+  );
 
-  const [token, setToken] = useState(() => {
-    return localStorage.getItem("token") || null;
-  });
+  const [token, setToken] = useState(
+    () => localStorage.getItem("token") || null
+  );
 
-  // Common API request function
   const apiRequest = async (endpoint, data) => {
     const response = await fetch(`${API_URL}${endpoint}`, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        Accept: "application/json"
+        Accept: "application/json",
       },
-      body: JSON.stringify(data)
+      body: JSON.stringify(data),
     });
 
     const result = await response.json();
@@ -38,22 +35,12 @@ export function AuthProvider({ children }) {
     return result;
   };
 
-  // Customer registration
-  const registerUser = async (userData) => {
-    return await apiRequest("/register", userData);
-  };
+  const registerUser = (data) => apiRequest("/register", data);
 
-  // Admin registration
-  const registerAdmin = async (adminData) => {
-    return await apiRequest("/admin/register", adminData);
-  };
+  const registerAdmin = (data) => apiRequest("/admin/register", data);
 
-  // Customer login
   const loginUser = async (email, password) => {
-    const result = await apiRequest("/login", {
-      email,
-      password
-    });
+    const result = await apiRequest("/login", { email, password });
 
     localStorage.removeItem("admin");
     setAdmin(null);
@@ -67,12 +54,8 @@ export function AuthProvider({ children }) {
     return result;
   };
 
-  // Admin login
   const loginAdmin = async (email, password) => {
-    const result = await apiRequest("/admin/login", {
-      email,
-      password
-    });
+    const result = await apiRequest("/admin/login", { email, password });
 
     localStorage.removeItem("user");
     setUser(null);
@@ -86,7 +69,6 @@ export function AuthProvider({ children }) {
     return result;
   };
 
-  // Customer logout
   const logoutUser = () => {
     localStorage.removeItem("user");
     localStorage.removeItem("token");
@@ -95,7 +77,6 @@ export function AuthProvider({ children }) {
     setToken(null);
   };
 
-  // Admin logout
   const logoutAdmin = () => {
     localStorage.removeItem("admin");
     localStorage.removeItem("token");
@@ -115,14 +96,10 @@ export function AuthProvider({ children }) {
         loginUser,
         loginAdmin,
         logoutUser,
-        logoutAdmin
+        logoutAdmin,
       }}
     >
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

@@ -1,6 +1,5 @@
-
 import { Outlet, Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
+import { useAuth } from "../context/useAuth";
 import "./AdminLayout.css";
 
 function AdminLayout() {
@@ -9,7 +8,7 @@ function AdminLayout() {
 
   const handleLogout = () => {
     logoutAdmin();
-    navigate("/admin/login");
+    navigate("/", { replace: true });
   };
 
   return (
