@@ -1,7 +1,7 @@
 
 from pydantic import BaseModel, ConfigDict, Field, AliasChoices
 from typing import Optional, Any
-
+from datetime import datetime
 
 # =========================
 # PRODUCT SCHEMAS
