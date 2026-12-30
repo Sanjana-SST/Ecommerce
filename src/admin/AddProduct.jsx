@@ -1,5 +1,5 @@
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
 function AddProduct() {
@@ -7,7 +7,15 @@ function AddProduct() {
 
   const API_URL = "http://127.0.0.1:8000/api/products";
 
-  const [categories, setCategories] = useState([]);
+  // Load categories directly from localStorage
+  const [categories] = useState(() => {
+    try {
+      return JSON.parse(localStorage.getItem("categories") || "[]");
+    } catch {
+      return [];
+    }
+  });
+
   const [loading, setLoading] = useState(false);
 
   const [form, setForm] = useState({
@@ -31,24 +39,16 @@ function AddProduct() {
     boxSizing: "border-box"
   };
 
-  useEffect(() => {
-    const savedCategories = JSON.parse(
-      localStorage.getItem("categories") || "[]"
-    );
-
-    setCategories(savedCategories);
-  }, []);
-
   function handleChange(e) {
     const { name, value, type, checked } = e.target;
 
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       [name]: type === "checkbox" ? checked : value
-    });
+    }));
   }
 
-  // CONNECT REACT TO FASTAPI AND MYSQL
+  // Connect React to FastAPI and MySQL
   async function handleSubmit(e) {
     e.preventDefault();
     setError("");
@@ -75,7 +75,6 @@ function AddProduct() {
       return;
     }
 
-    // Data sent to FastAPI
     const newProduct = {
       name: form.name.trim(),
       description: form.description.trim(),
