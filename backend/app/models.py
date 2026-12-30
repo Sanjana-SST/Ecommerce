@@ -1,6 +1,6 @@
-from sqlalchemy import Boolean
 
 from sqlalchemy import (
+    Boolean,
     Column,
     Integer,
     String,
@@ -9,15 +9,17 @@ from sqlalchemy import (
     JSON,
     ForeignKey,
     DateTime,
-    func
+    func,
 )
-
 from sqlalchemy.orm import relationship
 
 from app.database import Base
 
 
-# Omkar's Product Model
+# =========================
+# PRODUCT MODEL
+# =========================
+
 class Product(Base):
     __tablename__ = "products"
 
@@ -33,8 +35,16 @@ class Product(Base):
     discount = Column(Float, default=0)
     image = Column(String(500))
 
+    # Product active/inactive status
+    status = Column(Boolean, default=True, nullable=False)
 
-# Sanjana's Order Model
+
+# =========================
+# ORDER MODEL
+# =========================
+
+
+
 class Order(Base):
     __tablename__ = "orders"
 
@@ -45,18 +55,18 @@ class Order(Base):
     email = Column(String(150), nullable=False)
     delivery_address = Column(Text, nullable=False)
     subtotal = Column(Float, nullable=False)
-    delivery_charge = Column(Float, nullable=False)
+    delivery_charge = Column(Float, default=50.0)
     total_amount = Column(Float, nullable=False)
     status = Column(String(50), default="Placed")
     order_date = Column(DateTime, server_default=func.now())
 
     items = relationship(
         "OrderItem",
+        back_populates="order",
         cascade="all, delete-orphan"
     )
 
 
-# Sanjana's Order Item Model
 class OrderItem(Base):
     __tablename__ = "order_items"
 
@@ -65,18 +75,38 @@ class OrderItem(Base):
     product_id = Column(Integer, ForeignKey("products.id"), nullable=False)
     product_name = Column(String(150), nullable=False)
     price = Column(Float, nullable=False)
-    quantity = Column(Integer, nullable=False)
+    quantity = Column(Integer, nullable=False, default=1)
     line_total = Column(Float, nullable=False)
 
+    order = relationship(
+        "Order",
+        back_populates="items"
+    )
 
-# Customer and Admin User Model
+
+# =========================
+# USER MODEL
+# =========================
+
 class User(Base):
     __tablename__ = "users"
 
     id = Column(Integer, primary_key=True, index=True, autoincrement=True)
     name = Column(String(150), nullable=False)
-    email = Column(String(150), unique=True, nullable=False, index=True)
-    phone = Column(String(15), nullable=False)
-    password = Column(String(255), nullable=False)
-    role = Column(String(20), nullable=False, default="customer")
+    email = Column(String(150), unique=True, index=True, nullable=False)
+    phone = Column(String(20))
+    hashed_password = Column(String(255), nullable=False)
+    role = Column(String(50), default="customer")
     is_active = Column(Boolean, default=True)
+
+
+# =========================
+# CATEGORY MODEL
+# =========================
+
+class Category(Base):
+    __tablename__ = "categories"
+
+    id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+    name = Column(String(100), unique=True, nullable=False)
+    is_active = Column(Boolean, default=True, nullable=False)

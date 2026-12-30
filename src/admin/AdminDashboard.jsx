@@ -1,162 +1,369 @@
+import { useState, useEffect, useCallback } from "react";
+import "./AdminDashboard.css";
 
-import { useState, useEffect } from "react";
+const API_URL = "http://127.0.0.1:8000/api";
+
+// Handle different response formats from FastAPI
+const getList = (data, keys = []) => {
+  if (Array.isArray(data)) return data;
+
+  for (const key of keys) {
+    if (Array.isArray(data?.[key])) return data[key];
+  }
+
+  if (Array.isArray(data?.items)) return data.items;
+  if (Array.isArray(data?.data)) return data.data;
+
+  return [];
+};
 
 function AdminDashboard() {
-  const admin = JSON.parse(
-    localStorage.getItem("currentAdmin") || "null"
-  );
+  const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [orders, setOrders] = useState([]);
 
-  const getStats = () => {
-    const products = JSON.parse(
-      localStorage.getItem("products") || "[]"
-    );
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
 
-    const categories = JSON.parse(
-      localStorage.getItem("categories") || "[]"
-    );
+  const [productError, setProductError] = useState("");
+  const [categoryError, setCategoryError] = useState("");
+  const [orderError, setOrderError] = useState("");
 
-    const orders = JSON.parse(
-      localStorage.getItem("orders") || "[]"
-    );
+  const getErrorMessage = (error) => {
+    if (typeof error === "string") return error;
 
-    return {
-      totalProducts: products.length,
+    if (error?.detail) {
+      return typeof error.detail === "string"
+        ? error.detail
+        : JSON.stringify(error.detail);
+    }
 
-      activeProducts: products.filter(
-        (product) => product.status === true
-      ).length,
+    if (error?.message) return error.message;
 
-      totalCategories: categories.length,
-
-      totalOrders: orders.length,
-
-      pendingOrders: orders.filter(
-        (order) => order.status === "Pending"
-      ).length,
-
-      deliveredOrders: orders.filter(
-        (order) => order.status === "Delivered"
-      ).length
-    };
+    return "Something went wrong. Please try again.";
   };
 
-  const [stats, setStats] = useState(getStats);
+  const fetchDashboardData = useCallback(async (showLoader = false) => {
+    if (showLoader) setRefreshing(true);
+
+    try {
+      // Fetch all three APIs independently
+      const results = await Promise.allSettled([
+        fetch(`${API_URL}/products/`),
+        fetch(`${API_URL}/categories`),
+        fetch(`${API_URL}/orders`)
+      ]);
+
+      const updateData = async (result, setter, errorSetter, keys, label) => {
+        if (result.status === "rejected") {
+          console.error(`${label} API Error:`, result.reason);
+          errorSetter(getErrorMessage(result.reason));
+          return;
+        }
+
+        try {
+          const response = result.value;
+          const data = await response.json();
+
+          if (!response.ok) {
+            throw data;
+          }
+
+          setter(getList(data, keys));
+          errorSetter("");
+        } catch (error) {
+          console.error(`${label} API Error:`, error);
+          errorSetter(getErrorMessage(error));
+        }
+      };
+
+      await Promise.all([
+        updateData(
+          results[0], setProducts, setProductError,
+          ["products"], "Products"
+        ),
+        updateData(
+          results[1], setCategories, setCategoryError,
+          ["categories"], "Categories"
+        ),
+        updateData(
+          results[2], setOrders, setOrderError,
+          ["orders"], "Orders"
+        )
+      ]);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
+  }, []);
 
   useEffect(() => {
-  const updateStats = () => {
-    setStats(getStats());
+  // Initial API fetch after the effect completes
+  const timer = window.setTimeout(() => {
+    fetchDashboardData();
+  }, 0);
+
+  const handleCategoryUpdate = () => {
+    fetchDashboardData();
   };
 
-  // Load latest data when dashboard opens
-  updateStats();
+  const handleProductUpdate = () => {
+    fetchDashboardData();
+  };
 
-  // Listen for order changes
-  window.addEventListener("ordersUpdated", updateStats);
-  window.addEventListener("storage", updateStats);
-  window.addEventListener("focus", updateStats);
+  const handleOrderUpdate = () => {
+    fetchDashboardData();
+  };
+
+  window.addEventListener("categoriesUpdated", handleCategoryUpdate);
+  window.addEventListener("productsUpdated", handleProductUpdate);
+  window.addEventListener("ordersUpdated", handleOrderUpdate);
+
+  const interval = window.setInterval(() => {
+    fetchDashboardData();
+  }, 10000);
 
   return () => {
-    window.removeEventListener("ordersUpdated", updateStats);
-    window.removeEventListener("storage", updateStats);
-    window.removeEventListener("focus", updateStats);
-  };
-}, []);
+    window.clearTimeout(timer);
 
-  const dashboardCards = [
+    window.removeEventListener("categoriesUpdated", handleCategoryUpdate);
+    window.removeEventListener("productsUpdated", handleProductUpdate);
+    window.removeEventListener("ordersUpdated", handleOrderUpdate);
+
+    window.clearInterval(interval);
+  };
+}, [fetchDashboardData]);
+
+  // Dashboard calculations
+  const totalProducts = products.length;
+
+  const activeProducts = products.filter((product) =>
+    product.status === "active" ||
+    product.is_active === true ||
+    product.status === true
+  ).length;
+
+  // Total categories includes active and inactive categories
+  const totalCategories = categories.length;
+
+  const totalOrders = orders.length;
+
+  const pendingOrders = orders.filter((order) => {
+    const status = String(order.status || "").toLowerCase();
+    return status === "pending" || status === "placed";
+  }).length;
+
+  const deliveredOrders = orders.filter(
+    (order) =>
+      String(order.status || "").toLowerCase() === "delivered"
+  ).length;
+
+  const formatDate = (date) => {
+    if (!date) return "N/A";
+
+    const parsedDate = new Date(date);
+
+    if (Number.isNaN(parsedDate.getTime())) return "N/A";
+
+    return parsedDate.toLocaleDateString("en-IN");
+  };
+
+  if (loading) {
+    return (
+      <div className="admin-dashboard">
+        <div className="dashboard-loading">
+          <p>Loading dashboard data...</p>
+        </div>
+      </div>
+    );
+  }
+
+  const dashboardStats = [
     {
       title: "Total Products",
-      count: stats.totalProducts,
+      value: totalProducts,
       icon: "📦",
-      color: "#dbeafe"
+      color: "blue"
     },
     {
       title: "Active Products",
-      count: stats.activeProducts,
+      value: activeProducts,
       icon: "✅",
-      color: "#dcfce7"
+      color: "green"
     },
     {
       title: "Total Categories",
-      count: stats.totalCategories,
+      value: totalCategories,
       icon: "📂",
-      color: "#f3e8ff"
+      color: "purple"
     },
     {
       title: "Total Orders",
-      count: stats.totalOrders,
+      value: totalOrders,
       icon: "🛒",
-      color: "#fef3c7"
+      color: "yellow"
     },
     {
       title: "Pending Orders",
-      count: stats.pendingOrders,
+      value: pendingOrders,
       icon: "⏳",
-      color: "#ffedd5"
+      color: "orange"
     },
     {
       title: "Delivered Orders",
-      count: stats.deliveredOrders,
+      value: deliveredOrders,
       icon: "🚚",
-      color: "#ccfbf1"
+      color: "teal"
     }
   ];
 
   return (
-    <div style={{
-      padding: "20px",
-      fontFamily: "Arial, sans-serif"
-    }}>
+    <div className="admin-dashboard">
 
-      <h1>Admin Dashboard</h1>
+      {/* Dashboard Header */}
+      <div className="dashboard-header">
+        <div>
+          <h2>Admin Dashboard</h2>
+          <p>Welcome back! Here's your ShopEase store overview.</p>
+        </div>
 
-      <h2>
-        Welcome, {admin?.name || "Admin"}!
-      </h2>
+        <button
+          type="button"
+          onClick={() => fetchDashboardData(true)}
+          className="dashboard-refresh-btn"
+          disabled={refreshing}
+        >
+          {refreshing ? "Refreshing..." : "↻ Refresh Data"}
+        </button>
+      </div>
 
-      
+      {/* API Errors */}
+      {productError && (
+        <p className="dashboard-error">
+          Products: {productError}
+        </p>
+      )}
 
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-        gap: "20px",
-        marginTop: "30px"
-      }}>
+      {categoryError && (
+        <p className="dashboard-error">
+          Categories: {categoryError}
+        </p>
+      )}
 
-        {dashboardCards.map((card, index) => (
+      {orderError && (
+        <p className="dashboard-error">
+          Orders: {orderError}
+        </p>
+      )}
+
+      {/* Statistics Cards */}
+      <div className="dashboard-cards">
+        {dashboardStats.map((stat) => (
           <div
-            key={index}
-            style={{
-              background: card.color,
-              padding: "25px",
-              borderRadius: "12px",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.08)"
-            }}
+            className={`dashboard-card ${stat.color}`}
+            key={stat.title}
           >
-            <div style={{
-              fontSize: "30px",
-              marginBottom: "10px"
-            }}>
-              {card.icon}
+            <div className="dashboard-card-icon">
+              {stat.icon}
             </div>
 
-            <h3 style={{
-              fontSize: "16px",
-              color: "#374151"
-            }}>
-              {card.title}
-            </h3>
-
-            <h1 style={{
-              fontSize: "32px",
-              margin: "10px 0",
-              color: "#111827"
-            }}>
-              {card.count}
-            </h1>
+            <div className="dashboard-card-content">
+              <h3>{stat.title}</h3>
+              <p>{stat.value}</p>
+            </div>
           </div>
         ))}
-
       </div>
+
+      {/* Recent Products */}
+      <section className="dashboard-section">
+        <div className="dashboard-section-header">
+          <h3>Recent Products</h3>
+          <span>{totalProducts} Products</span>
+        </div>
+
+        {products.length === 0 ? (
+          <p className="dashboard-empty">No products available.</p>
+        ) : (
+          <div className="dashboard-table-wrapper">
+            <table className="dashboard-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Product Name</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Stock</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {[...products].slice(-5).reverse().map((product) => (
+                  <tr key={product.id}>
+                    <td>{product.id}</td>
+                    <td>{product.name}</td>
+                    <td>
+                      {product.category_name ||
+                        product.category ||
+                        "N/A"}
+                    </td>
+                    <td>
+                      ₹{Number(product.price || 0).toLocaleString("en-IN")}
+                    </td>
+                    <td>{product.stock ?? 0}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Recent Orders */}
+      <section className="dashboard-section">
+        <div className="dashboard-section-header">
+          <h3>Recent Orders</h3>
+          <span>{totalOrders} Orders</span>
+        </div>
+
+        {orders.length === 0 ? (
+          <p className="dashboard-empty">No orders available.</p>
+        ) : (
+          <div className="dashboard-table-wrapper">
+            <table className="dashboard-table">
+              <thead>
+                <tr>
+                  <th>Order ID</th>
+                  <th>Customer</th>
+                  <th>Date</th>
+                  <th>Total Amount</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {[...orders].slice(0, 5).map((order) => (
+                  <tr key={order.id}>
+                    <td>{order.order_number || order.id}</td>
+                    <td>{order.customer_name || "N/A"}</td>
+                    <td>{formatDate(order.order_date || order.created_at)}</td>
+                    <td>
+                      ₹{Number(
+                        order.total_amount ?? order.total ?? 0
+                      ).toLocaleString("en-IN")}
+                    </td>
+                    <td>
+                      <span className={`order-status ${String(order.status || "").toLowerCase()}`}>
+                        {order.status || "N/A"}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
     </div>
   );

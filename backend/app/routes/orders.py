@@ -2,17 +2,21 @@
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 
 from app.database import get_db
 from app.models import Product, Order, OrderItem
 from app.schemas import OrderCreate, OrderResponse
 
+
 router = APIRouter(prefix="/api", tags=["Orders"])
 
-# Temporary delivery charge. Confirm the final amount with the team.
 DELIVERY_CHARGE = 50.0
 
+
+# =====================================
+# FORMAT ORDER
+# =====================================
 
 def format_order(order):
     return {
@@ -29,6 +33,7 @@ def format_order(order):
         "order_date": order.order_date,
         "items": [
             {
+                "id": item.id,
                 "product_id": item.product_id,
                 "product_name": item.product_name,
                 "price": item.price,
@@ -40,11 +45,26 @@ def format_order(order):
     }
 
 
-@router.post("/orders", response_model=OrderResponse, status_code=201)
-def place_order(order_data: OrderCreate, db: Session = Depends(get_db)):
+# =====================================
+# CREATE ORDER
+# =====================================
 
+@router.post(
+    "/orders",
+    response_model=OrderResponse,
+    status_code=201
+)
+def place_order(
+    order_data: OrderCreate,
+    db: Session = Depends(get_db)
+):
     try:
-        # Combine duplicate product IDs into one quantity.
+        if not order_data.items:
+            raise HTTPException(
+                status_code=400,
+                detail="Order must contain at least one product"
+            )
+
         quantities = {}
 
         for item in order_data.items:
@@ -55,7 +75,6 @@ def place_order(order_data: OrderCreate, db: Session = Depends(get_db)):
         subtotal = 0.0
         order_items = []
 
-        # Get current product prices and validate stock.
         for product_id, quantity in quantities.items():
 
             product = (
@@ -71,21 +90,25 @@ def place_order(order_data: OrderCreate, db: Session = Depends(get_db)):
                     detail=f"Product {product_id} not found"
                 )
 
-            if product.stock < quantity:
+            if not product.status:
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"{product.name} is unavailable"
+                )
+
+            if (product.stock or 0) < quantity:
                 raise HTTPException(
                     status_code=400,
                     detail=f"Insufficient stock for {product.name}"
                 )
 
-            # Calculate discounted price using Omkar's pricing rule.
             original_price = float(product.price)
-            discount_percentage = float(product.discount or 0)
+            discount = float(product.discount or 0)
 
-            price = original_price - (
-                original_price * discount_percentage / 100
+            price = round(
+                original_price - (original_price * discount / 100),
+                2
             )
-
-            price = round(price, 2)
 
             line_total = round(price * quantity, 2)
             subtotal += line_total
@@ -98,11 +121,8 @@ def place_order(order_data: OrderCreate, db: Session = Depends(get_db)):
             })
 
         subtotal = round(subtotal, 2)
+        total_amount = round(subtotal + DELIVERY_CHARGE, 2)
 
-        delivery_charge = DELIVERY_CHARGE
-        total_amount = round(subtotal + delivery_charge, 2)
-
-        # Create the order.
         order = Order(
             order_number=f"ORD-{uuid4().hex[:10].upper()}",
             customer_name=order_data.customer_name,
@@ -110,7 +130,7 @@ def place_order(order_data: OrderCreate, db: Session = Depends(get_db)):
             email=order_data.email,
             delivery_address=order_data.delivery_address,
             subtotal=subtotal,
-            delivery_charge=delivery_charge,
+            delivery_charge=DELIVERY_CHARGE,
             total_amount=total_amount,
             status="Placed",
         )
@@ -118,22 +138,145 @@ def place_order(order_data: OrderCreate, db: Session = Depends(get_db)):
         db.add(order)
         db.flush()
 
-        # Save order items and update stock.
         for item in order_items:
-
             product = item["product"]
-            quantity = item["quantity"]
 
-            db.add(OrderItem(
+            new_item = OrderItem(
                 order_id=order.id,
                 product_id=product.id,
                 product_name=product.name,
                 price=item["price"],
-                quantity=quantity,
+                quantity=item["quantity"],
                 line_total=item["line_total"],
-            ))
+            )
 
-            product.stock -= quantity
+            db.add(new_item)
+
+            product.stock -= item["quantity"]
+
+        db.commit()
+
+        saved_order = (
+            db.query(Order)
+            .options(joinedload(Order.items))
+            .filter(Order.id == order.id)
+            .first()
+        )
+
+        return format_order(saved_order)
+
+    except HTTPException:
+        db.rollback()
+        raise
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+# =====================================
+# GET ALL ORDERS
+# =====================================
+
+@router.get(
+    "/orders",
+    response_model=list[OrderResponse]
+)
+def get_orders(
+    email: str | None = None,
+    db: Session = Depends(get_db)
+):
+
+    query = db.query(Order).options(
+        joinedload(Order.items)
+    )
+
+    if email:
+        query = query.filter(Order.email == email)
+
+    orders = (
+        query
+        .order_by(Order.order_date.desc())
+        .all()
+    )
+
+    return [format_order(order) for order in orders]
+
+
+# =====================================
+# GET SINGLE ORDER
+# =====================================
+
+@router.get(
+    "/orders/{order_id}",
+    response_model=OrderResponse
+)
+def get_order(
+    order_id: int,
+    db: Session = Depends(get_db)
+):
+
+    order = (
+        db.query(Order)
+        .options(joinedload(Order.items))
+        .filter(Order.id == order_id)
+        .first()
+    )
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
+
+    return format_order(order)
+
+
+# =====================================
+# UPDATE ORDER STATUS
+# =====================================
+
+@router.patch(
+    "/orders/{order_id}/status",
+    response_model=OrderResponse
+)
+def update_order_status(
+    order_id: int,
+    status_data: dict,
+    db: Session = Depends(get_db)
+):
+
+    order = (
+        db.query(Order)
+        .options(joinedload(Order.items))
+        .filter(Order.id == order_id)
+        .first()
+    )
+
+    if not order:
+        raise HTTPException(
+            status_code=404,
+            detail="Order not found"
+        )
+
+    new_status = status_data.get("status")
+
+    allowed_statuses = [
+        "Placed",
+        "Processing",
+        "Shipped",
+        "Delivered",
+        "Cancelled"
+    ]
+
+    if new_status not in allowed_statuses:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid order status"
+        )
+
+    try:
+        order.status = new_status
 
         db.commit()
         db.refresh(order)
@@ -143,30 +286,3 @@ def place_order(order_data: OrderCreate, db: Session = Depends(get_db)):
     except Exception:
         db.rollback()
         raise
-
-
-@router.get("/orders", response_model=list[OrderResponse])
-def get_orders(email: str, db: Session = Depends(get_db)):
-
-    orders = (
-        db.query(Order)
-        .filter(Order.email == email)
-        .order_by(Order.order_date.desc())
-        .all()
-    )
-
-    return [format_order(order) for order in orders]
-
-
-@router.get("/orders/{order_id}", response_model=OrderResponse)
-def get_order(order_id: int, db: Session = Depends(get_db)):
-
-    order = db.query(Order).filter(Order.id == order_id).first()
-
-    if not order:
-        raise HTTPException(
-            status_code=404,
-            detail="Order not found"
-        )
-
-    return format_order(order)
