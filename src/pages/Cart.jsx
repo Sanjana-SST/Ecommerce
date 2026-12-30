@@ -12,44 +12,42 @@ function Cart() {
     removeFromCart,
   } = useCart();
 
-  // Calculate subtotal
   const subtotal = cartItems.reduce(
     (total, product) =>
       total + product.price * product.quantity,
     0
   );
 
-  // Temporary delivery charge until team confirms the rule
   const deliveryCharge = cartItems.length === 0 ? 0 : 50;
 
   return (
-    <main className="min-h-screen bg-slate-50 px-4 py-12">
+    <main className="min-h-screen bg-gray-50 px-4 py-12">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
-          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-blue-600">
+          <p className="mb-2 text-sm font-medium uppercase tracking-wider text-purple-700">
             Shopping Bag
           </p>
 
-          <h1 className="text-3xl font-bold text-slate-900 md:text-4xl">
+          <h1 className="text-3xl font-bold text-gray-900 md:text-4xl">
             Your Shopping Cart
           </h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-gray-500">
             Review your selected products before proceeding to checkout.
           </p>
         </div>
 
         {cartItems.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center shadow-sm md:py-20">
-            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-blue-50 text-5xl">
+          <div className="rounded-2xl border border-gray-200 bg-white px-6 py-16 text-center shadow-sm md:py-20">
+            <div className="mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-purple-50 text-5xl">
               🛒
             </div>
 
-            <h2 className="text-2xl font-bold text-slate-900">
+            <h2 className="text-2xl font-bold text-gray-900">
               Your cart is empty!
             </h2>
 
-            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-500">
+            <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-gray-500">
               Looks like you haven't added anything to your cart yet.
               Explore our products and find something you love.
             </p>
@@ -57,21 +55,21 @@ function Cart() {
             <div className="mt-8">
               <Link
                 to="/products"
-                className="inline-block rounded-lg bg-blue-600 px-8 py-3 font-semibold text-white shadow-sm transition hover:bg-blue-700"
+                className="inline-block rounded-lg bg-purple-700 px-8 py-3 font-semibold text-white shadow-sm transition hover:bg-purple-800"
               >
                 Continue Shopping
               </Link>
             </div>
 
-            <div className="mt-10 border-t border-slate-100 pt-6">
-              <p className="text-sm text-slate-400">
+            <div className="mt-10 border-t border-gray-100 pt-6">
+              <p className="text-sm text-gray-400">
                 Your shopping journey starts here.
               </p>
             </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm lg:col-span-2">
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm lg:col-span-2">
               {cartItems.map((product) => (
                 <CartItem
                   key={product.id}
@@ -103,7 +101,7 @@ function Cart() {
 
               <Link
                 to="/checkout"
-                className="mt-5 block rounded-lg bg-blue-600 px-6 py-3 text-center font-semibold text-white hover:bg-blue-700"
+                className="mt-5 block rounded-lg bg-purple-700 px-6 py-3 text-center font-semibold text-white shadow-sm transition hover:bg-purple-800"
               >
                 Proceed to Checkout
               </Link>

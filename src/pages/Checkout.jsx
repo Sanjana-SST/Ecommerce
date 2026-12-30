@@ -127,18 +127,18 @@ function Checkout() {
 
   if (cartItems.length === 0) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-16 text-center">
-        <h2 className="text-2xl font-bold text-slate-900">
+      <div className="min-h-screen bg-gray-50 px-4 py-16 text-center">
+        <h2 className="text-2xl font-bold text-gray-900">
           Your cart is empty
         </h2>
 
-        <p className="mt-3 text-slate-500">
+        <p className="mt-3 text-gray-500">
           Add products to your cart before checkout.
         </p>
 
         <Link
           to="/products"
-          className="mt-6 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          className="mt-6 inline-block rounded-lg bg-purple-700 px-6 py-3 font-semibold text-white transition hover:bg-purple-800"
         >
           Continue Shopping
         </Link>
@@ -147,18 +147,18 @@ function Checkout() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-12">
+    <div className="min-h-screen bg-gray-50 px-4 py-12">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8">
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-blue-600">
+          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-purple-700">
             Secure Checkout
           </p>
 
-          <h1 className="text-3xl font-bold text-slate-900">
+          <h1 className="text-3xl font-bold text-gray-900">
             Checkout
           </h1>
 
-          <p className="mt-2 text-slate-500">
+          <p className="mt-2 text-gray-500">
             Enter your details to complete your order.
           </p>
         </div>
@@ -168,14 +168,14 @@ function Checkout() {
           className="grid gap-8 lg:grid-cols-3"
         >
           <div className="space-y-6 lg:col-span-2">
-            <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-6 text-xl font-bold text-slate-900">
+            <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-md">
+              <h2 className="mb-6 text-xl font-bold text-gray-900">
                 Delivery Information
               </h2>
 
               <div className="space-y-5">
                 <div>
-                  <label className="mb-2 block font-medium text-slate-700">
+                  <label className="mb-2 block font-medium text-gray-700">
                     Full Name
                   </label>
 
@@ -184,7 +184,7 @@ function Checkout() {
                     name="fullName"
                     value={formData.fullName}
                     onChange={handleChange}
-                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none transition focus:border-purple-700 focus:ring-2 focus:ring-purple-100"
                     placeholder="Enter your full name"
                   />
 
@@ -196,7 +196,7 @@ function Checkout() {
                 </div>
 
                 <div>
-                  <label className="mb-2 block font-medium text-slate-700">
+                  <label className="mb-2 block font-medium text-gray-700">
                     Phone Number
                   </label>
 
@@ -206,7 +206,7 @@ function Checkout() {
                     value={formData.phone}
                     onChange={handleChange}
                     maxLength={10}
-                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none transition focus:border-purple-700 focus:ring-2 focus:ring-purple-100"
                     placeholder="10-digit phone number"
                   />
 
@@ -218,7 +218,7 @@ function Checkout() {
                 </div>
 
                 <div>
-                  <label className="mb-2 block font-medium text-slate-700">
+                  <label className="mb-2 block font-medium text-gray-700">
                     Email Address
                   </label>
 
@@ -227,7 +227,7 @@ function Checkout() {
                     name="email"
                     value={formData.email}
                     onChange={handleChange}
-                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none transition focus:border-purple-700 focus:ring-2 focus:ring-purple-100"
                     placeholder="Enter your email"
                   />
 
@@ -239,7 +239,7 @@ function Checkout() {
                 </div>
 
                 <div>
-                  <label className="mb-2 block font-medium text-slate-700">
+                  <label className="mb-2 block font-medium text-gray-700">
                     Complete Delivery Address
                   </label>
 
@@ -248,7 +248,7 @@ function Checkout() {
                     value={formData.address}
                     onChange={handleChange}
                     rows={4}
-                    className="w-full rounded-lg border border-slate-300 px-4 py-3 outline-none focus:border-blue-500"
+                    className="w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 outline-none transition focus:border-purple-700 focus:ring-2 focus:ring-purple-100"
                     placeholder="House number, street, city, state and PIN code"
                   />
 
@@ -270,7 +270,7 @@ function Checkout() {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="w-full rounded-lg bg-blue-600 px-6 py-4 font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg bg-purple-700 px-6 py-4 font-semibold text-white transition hover:bg-purple-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isSubmitting ? "Placing Order..." : "Place Order"}
             </button>

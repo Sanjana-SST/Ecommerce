@@ -20,7 +20,6 @@ function ProductCard({ product }) {
     };
 
     addToCart(cartProduct);
-    alert(`${product.name} added to cart!`);
   }
 
   return (

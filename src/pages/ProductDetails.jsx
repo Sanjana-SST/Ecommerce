@@ -99,7 +99,6 @@ function ProductDetails() {
 
     addToCart(cartProduct, quantity);
 
-    alert(`${product.name} added to cart!`);
   }
 
   // Loading state

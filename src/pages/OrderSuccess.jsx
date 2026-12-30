@@ -7,14 +7,14 @@ function OrderSuccess() {
   const { id } = useParams();
   const location = useLocation();
 
-  const [order, setOrder] = useState(location.state?.order || null);
-  const [loading, setLoading] = useState(!location.state?.order);
+  const existingOrder = location.state?.order;
+
+  const [order, setOrder] = useState(existingOrder || null);
+  const [loading, setLoading] = useState(!existingOrder);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (location.state?.order) {
-      setOrder(location.state.order);
-      setLoading(false);
+    if (existingOrder) {
       return;
     }
 
@@ -22,7 +22,6 @@ function OrderSuccess() {
 
     const fetchOrder = async () => {
       try {
-        setLoading(true);
         const response = await getOrderById(id);
 
         if (isMounted) {
@@ -32,7 +31,7 @@ function OrderSuccess() {
         if (isMounted) {
           setError(
             err.response?.data?.detail ||
-            "Unable to load order details."
+              "Unable to load order details."
           );
         }
       } finally {
@@ -47,7 +46,7 @@ function OrderSuccess() {
     return () => {
       isMounted = false;
     };
-  }, [id, location.state]);
+  }, [id, existingOrder]);
 
   const formatPrice = (price) =>
     `₹${Number(price || 0).toLocaleString("en-IN", {
@@ -69,8 +68,8 @@ function OrderSuccess() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-20 text-center">
-        <p className="text-lg text-slate-600">
+      <div className="min-h-screen bg-gray-50 px-4 py-20 text-center">
+        <p className="text-lg text-gray-600">
           Loading order details...
         </p>
       </div>
@@ -79,18 +78,18 @@ function OrderSuccess() {
 
   if (error || !order) {
     return (
-      <div className="min-h-screen bg-slate-50 px-4 py-20 text-center">
-        <h2 className="text-2xl font-bold text-slate-900">
+      <div className="min-h-screen bg-gray-50 px-4 py-20 text-center">
+        <h2 className="text-2xl font-bold text-gray-900">
           Order details not found
         </h2>
 
-        <p className="mt-3 text-slate-500">
+        <p className="mt-3 text-gray-500">
           {error || "Please check your order history."}
         </p>
 
         <Link
           to="/my-orders"
-          className="mt-6 inline-block rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+          className="mt-6 inline-block rounded-lg bg-purple-700 px-6 py-3 font-semibold text-white transition hover:bg-purple-800"
         >
           View My Orders
         </Link>
@@ -99,27 +98,27 @@ function OrderSuccess() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 px-4 py-12">
+    <div className="min-h-screen bg-gray-50 px-4 py-12">
       <div className="mx-auto max-w-3xl">
-        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm md:p-10">
+        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-md md:p-10">
           <div className="text-center">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-green-100 text-4xl text-green-600">
               ✓
             </div>
 
-            <h1 className="mt-5 text-3xl font-bold text-slate-900">
+            <h1 className="mt-5 text-3xl font-bold text-gray-900">
               Order Placed Successfully!
             </h1>
 
-            <p className="mt-3 text-slate-500">
+            <p className="mt-3 text-gray-500">
               Thank you for shopping with ShopEase.
             </p>
 
-            <p className="mt-6 text-sm text-slate-500">
+            <p className="mt-6 text-sm text-gray-500">
               Your Order Number
             </p>
 
-            <h2 className="mt-1 text-xl font-bold text-blue-600">
+            <h2 className="mt-1 text-xl font-bold text-purple-700">
               {order.order_number}
             </h2>
 
@@ -128,10 +127,10 @@ function OrderSuccess() {
             </span>
           </div>
 
-          <hr className="my-8 border-slate-200" />
+          <hr className="my-8 border-gray-200" />
 
           <div className="space-y-3">
-            <h2 className="mb-4 text-xl font-bold text-slate-900">
+            <h2 className="mb-4 text-xl font-bold text-gray-900">
               Order Items
             </h2>
 
@@ -140,75 +139,77 @@ function OrderSuccess() {
                 key={item.product_id}
                 className="flex flex-wrap justify-between gap-3 text-sm"
               >
-                <span className="text-slate-600">
+                <span className="text-gray-600">
                   {item.product_name} × {item.quantity}
                 </span>
 
-                <span className="font-semibold text-slate-800">
+                <span className="font-semibold text-gray-800">
                   {formatPrice(item.line_total)}
                 </span>
               </div>
             ))}
           </div>
 
-          <hr className="my-8 border-slate-200" />
+          <hr className="my-8 border-gray-200" />
 
           <div className="space-y-3">
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-gray-600">
               <span>Subtotal</span>
               <span>{formatPrice(order.subtotal)}</span>
             </div>
 
-            <div className="flex justify-between text-slate-600">
+            <div className="flex justify-between text-gray-600">
               <span>Delivery Charge</span>
               <span>{formatPrice(order.delivery_charge)}</span>
             </div>
 
-            <div className="flex justify-between border-t border-slate-200 pt-4 text-lg font-bold text-slate-900">
+            <div className="flex justify-between border-t border-gray-200 pt-4 text-lg font-bold text-gray-900">
               <span>Grand Total</span>
-              <span>{formatPrice(order.total_amount)}</span>
+              <span className="text-purple-700">
+                {formatPrice(order.total_amount)}
+              </span>
             </div>
           </div>
 
-          <hr className="my-8 border-slate-200" />
+          <hr className="my-8 border-gray-200" />
 
           <div className="space-y-2">
-            <h2 className="font-bold text-slate-900">
+            <h2 className="font-bold text-gray-900">
               Delivery Information
             </h2>
 
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-gray-600">
               {order.customer_name}
             </p>
 
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-gray-600">
               {order.phone}
             </p>
 
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-gray-600">
               {order.email}
             </p>
 
-            <p className="text-sm text-slate-600">
+            <p className="text-sm text-gray-600">
               {order.delivery_address}
             </p>
           </div>
 
-          <p className="mt-6 text-sm text-slate-500">
+          <p className="mt-6 text-sm text-gray-500">
             Order Date: {formatDate(order.order_date)}
           </p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-4">
             <Link
               to="/my-orders"
-              className="rounded-lg bg-blue-600 px-6 py-3 font-semibold text-white hover:bg-blue-700"
+              className="rounded-lg bg-purple-700 px-6 py-3 font-semibold text-white transition hover:bg-purple-800"
             >
               View My Orders
             </Link>
 
             <Link
               to="/products"
-              className="rounded-lg border border-slate-300 px-6 py-3 font-semibold text-slate-700 hover:bg-slate-50"
+              className="rounded-lg border border-purple-700 px-6 py-3 font-semibold text-purple-700 transition hover:bg-purple-50"
             >
               Continue Shopping
             </Link>

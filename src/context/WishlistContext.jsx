@@ -59,6 +59,7 @@ useEffect(() => {
 }
 
 // Custom Hook
+// eslint-disable-next-line react-refresh/only-export-components
 export function useWishlist() {
   return useContext(WishlistContext);
 }
