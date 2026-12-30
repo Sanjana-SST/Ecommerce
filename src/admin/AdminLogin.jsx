@@ -19,22 +19,24 @@ function AdminLogin() {
 
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;
 
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       [name]: value
-    });
+    }));
 
-    setErrors({
-      ...errors,
+    setErrors((prev) => ({
+      ...prev,
       [name]: ""
-    });
+    }));
 
     setServerError("");
+    setSuccessMessage("");
   }
 
   async function handleSubmit(e) {
@@ -62,6 +64,7 @@ function AdminLogin() {
 
     setErrors(newErrors);
     setServerError("");
+    setSuccessMessage("");
 
     if (Object.keys(newErrors).length > 0) {
       return;
@@ -70,17 +73,17 @@ function AdminLogin() {
     try {
       setLoading(true);
 
-      const result = await loginAdmin(
-        email,
-        form.password
-      );
+      const result = await loginAdmin(email, form.password);
 
       if (result.user.role !== "admin") {
         throw new Error("This account does not have admin access.");
       }
 
-      alert("Admin login successful!");
-      navigate("/admin");
+      setSuccessMessage("Admin login successful! Redirecting...");
+
+      setTimeout(() => {
+        navigate("/admin", { replace: true });
+      }, 1000);
 
     } catch (error) {
       setServerError(error.message || "Admin login failed.");
@@ -92,7 +95,6 @@ function AdminLogin() {
   return (
     <div className="auth-container">
       <form className="auth-card" onSubmit={handleSubmit}>
-
         <h1>Admin Login</h1>
 
         <p>Login to your admin account</p>
@@ -100,6 +102,12 @@ function AdminLogin() {
         {serverError && (
           <div className="error-message">
             {serverError}
+          </div>
+        )}
+
+        {successMessage && (
+          <div className="success-message">
+            {successMessage}
           </div>
         )}
 
@@ -131,7 +139,6 @@ function AdminLogin() {
           Don't have an admin account?
           <Link to="/admin/register"> Register</Link>
         </p>
-
       </form>
     </div>
   );

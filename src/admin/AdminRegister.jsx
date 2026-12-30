@@ -22,22 +22,24 @@ function AdminRegister() {
 
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  const [successMessage, setSuccessMessage] = useState("");
   const [loading, setLoading] = useState(false);
 
   function handleChange(e) {
     const { name, value } = e.target;
 
-    setForm({
-      ...form,
+    setForm((prev) => ({
+      ...prev,
       [name]: value
-    });
+    }));
 
-    setErrors({
-      ...errors,
+    setErrors((prev) => ({
+      ...prev,
       [name]: ""
-    });
+    }));
 
     setServerError("");
+    setSuccessMessage("");
   }
 
   async function handleSubmit(e) {
@@ -88,6 +90,7 @@ function AdminRegister() {
 
     setErrors(newErrors);
     setServerError("");
+    setSuccessMessage("");
 
     if (Object.keys(newErrors).length > 0) {
       return;
@@ -103,8 +106,13 @@ function AdminRegister() {
         password: form.password
       });
 
-      alert("Admin registration successful! Please login.");
-      navigate("/admin/login");
+      setSuccessMessage(
+        "Admin registration successful! Redirecting to login..."
+      );
+
+      setTimeout(() => {
+        navigate("/admin/login", { replace: true });
+      }, 1500);
 
     } catch (error) {
       setServerError(error.message || "Admin registration failed.");
@@ -123,6 +131,12 @@ function AdminRegister() {
         {serverError && (
           <div className="error-message">
             {serverError}
+          </div>
+        )}
+
+        {successMessage && (
+          <div className="success-message">
+            {successMessage}
           </div>
         )}
 

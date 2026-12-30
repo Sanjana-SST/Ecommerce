@@ -76,7 +76,7 @@ def register_customer(
         name=data.name,
         email=str(data.email),
         phone=data.phone,
-        password=hash_password(data.password),
+        hashed_password=hash_password(data.password),
         role="customer",
         is_active=True
     )
@@ -117,7 +117,7 @@ def register_admin(
         name=data.name,
         email=str(data.email),
         phone=data.phone,
-        password=hash_password(data.password),
+        hashed_password=hash_password(data.password),
         role="admin",
         is_active=True
     )
@@ -152,7 +152,7 @@ def login_customer(
     if (
         not user
         or not user.is_active
-        or not verify_password(data.password, user.password)
+        or not verify_password(data.password, user.hashed_password)
     ):
         raise HTTPException(
             status_code=401,
@@ -186,7 +186,7 @@ def login_admin(
     if (
         not admin
         or not admin.is_active
-        or not verify_password(data.password, admin.password)
+        or not verify_password(data.password, admin.hashed_password)
     ):
         raise HTTPException(
             status_code=401,

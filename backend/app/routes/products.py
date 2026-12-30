@@ -13,7 +13,10 @@ router = APIRouter(
 )
 
 
-# Get all products with search, filter and sorting
+# =====================================
+# GET ALL PRODUCTS
+# =====================================
+
 @router.get("/products", response_model=list[ProductResponse])
 def get_products(
     search: str = None,
@@ -42,34 +45,154 @@ def get_products(
     return query.all()
 
 
-# Get one product by ID
-@router.get("/products/{product_id}", response_model=ProductResponse)
-def get_product(product_id: int, db: Session = Depends(get_db)):
+# =====================================
+# GET SINGLE PRODUCT
+# =====================================
+
+@router.get(
+    "/products/{product_id}",
+    response_model=ProductResponse
+)
+def get_product(
+    product_id: int,
+    db: Session = Depends(get_db)
+):
     product = db.query(Product).filter(
         Product.id == product_id
     ).first()
 
     if not product:
-        raise HTTPException(status_code=404, detail="Product not found")
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
 
     return product
 
 
-# Add a new product
-@router.post("/products", response_model=ProductResponse, status_code=201)
-def create_product(product_data: ProductCreate, db: Session = Depends(get_db)):
+# =====================================
+# CREATE PRODUCT
+# =====================================
+
+@router.post(
+    "/products",
+    response_model=ProductResponse,
+    status_code=201
+)
+def create_product(
+    product_data: ProductCreate,
+    db: Session = Depends(get_db)
+):
     product = Product(**product_data.model_dump())
 
-    db.add(product)
-    db.commit()
-    db.refresh(product)
+    try:
+        db.add(product)
+        db.commit()
+        db.refresh(product)
 
-    return product
+        return product
+
+    except Exception:
+        db.rollback()
+        raise
 
 
-# Get all categories
-@router.get("/categories")
-def get_categories(db: Session = Depends(get_db)):
-    categories = db.query(Product.category).distinct().all()
+# =====================================
+# UPDATE PRODUCT
+# =====================================
 
-    return [category[0] for category in categories]
+@router.put(
+    "/products/{product_id}",
+    response_model=ProductResponse
+)
+def update_product(
+    product_id: int,
+    product_data: dict,
+    db: Session = Depends(get_db)
+):
+    product = db.query(Product).filter(
+        Product.id == product_id
+    ).first()
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    allowed_fields = {
+        "name",
+        "category",
+        "price",
+        "stock",
+        "rating",
+        "reviews",
+        "description",
+        "specifications",
+        "discount",
+        "image",
+        "status"
+    }
+
+    invalid_fields = set(product_data.keys()) - allowed_fields
+
+    if invalid_fields:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid fields: {', '.join(invalid_fields)}"
+        )
+
+    if not product_data:
+        raise HTTPException(
+            status_code=400,
+            detail="No product data provided"
+        )
+
+    try:
+        for field, value in product_data.items():
+            setattr(product, field, value)
+
+        db.commit()
+        db.refresh(product)
+
+        return product
+
+    except Exception:
+        db.rollback()
+        raise
+
+
+# =====================================
+# DEACTIVATE PRODUCT
+# =====================================
+
+@router.delete("/products/{product_id}")
+def deactivate_product(
+    product_id: int,
+    db: Session = Depends(get_db)
+):
+    product = db.query(Product).filter(
+        Product.id == product_id
+    ).first()
+
+    if not product:
+        raise HTTPException(
+            status_code=404,
+            detail="Product not found"
+        )
+
+    try:
+        product.status = False
+
+        db.commit()
+        db.refresh(product)
+
+        return {
+            "message": "Product deactivated successfully",
+            "id": product.id,
+            "status": product.status
+        }
+
+    except Exception:
+        db.rollback()
+        raise
