@@ -1,7 +1,7 @@
 
 from fastapi import FastAPI
-from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
 
 from app.routes import products, orders, categories
 from routers.auth import router as auth_router
@@ -9,33 +9,25 @@ from routers.auth import router as auth_router
 from app.database import engine, Base
 from app import models
 
-
 app = FastAPI(title="ShopEase API")
 
-
-# Frontend connection
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[
         "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "http://localhost:5174",
-        "http://127.0.0.1:5174",
+        "http://127.0.0.1:5173"
     ],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
-
-# Register API routes
+# Register API routers
 app.include_router(products.router)
 app.include_router(orders.router)
-app.include_router(auth_router)
-
 app.include_router(categories.router)
-
-
+app.include_router(auth_router)
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -56,5 +48,3 @@ def test_database():
 
     except Exception as e:
         return {"error": str(e)}
-
-
