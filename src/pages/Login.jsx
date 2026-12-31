@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
@@ -10,7 +10,11 @@ import "./Auth.css";
 
 function Login() {
   const navigate = useNavigate();
-  const { loginUser } = useAuth();
+  const [searchParams] = useSearchParams();
+  const { loginUser, loginAdmin } = useAuth();
+  const [accountType, setAccountType] = useState(
+    searchParams.get("role") === "admin" ? "admin" : "customer"
+  );
 
   const [form, setForm] = useState({
     email: "",
@@ -20,6 +24,14 @@ function Login() {
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  function handleAccountTypeChange(type) {
+    setAccountType(type);
+    setErrors({});
+    setServerError("");
+    setSuccessMessage("");
+  }
 
   function handleChange(e) {
     const { name, value } = e.target;
@@ -70,13 +82,24 @@ function Login() {
     }
 
     try {
-      // AuthContext handles API request and token storage
-      await loginUser(email, form.password);
+      setLoading(true);
 
-      setSuccessMessage("Login successful! Redirecting...");
+      const result = accountType === "admin"
+        ? await loginAdmin(email, form.password)
+        : await loginUser(email, form.password);
+
+      if (accountType === "admin" && result.user.role !== "admin") {
+        throw new Error("This account does not have admin access.");
+      }
+
+      setSuccessMessage(
+        `${accountType === "admin" ? "Admin" : "Customer"} login successful! Redirecting...`
+      );
 
       setTimeout(() => {
-        navigate("/", { replace: true });
+        navigate(accountType === "admin" ? "/admin" : "/", {
+          replace: true
+        });
       }, 1000);
 
     } catch (error) {
@@ -85,6 +108,8 @@ function Login() {
       setServerError(
         error.message || "Email or password are incorrect."
       );
+    } finally {
+      setLoading(false);
     }
   }
 
@@ -93,7 +118,26 @@ function Login() {
       <form className="auth-card" onSubmit={handleSubmit}>
         <h1>Welcome Back</h1>
 
-        <p>Login to your customer account</p>
+        <p>Choose your account type to log in</p>
+
+        <div className="auth-role-toggle" role="group" aria-label="Account type">
+          <button
+            type="button"
+            className={accountType === "customer" ? "active" : ""}
+            aria-pressed={accountType === "customer"}
+            onClick={() => handleAccountTypeChange("customer")}
+          >
+            Customer
+          </button>
+          <button
+            type="button"
+            className={accountType === "admin" ? "active" : ""}
+            aria-pressed={accountType === "admin"}
+            onClick={() => handleAccountTypeChange("admin")}
+          >
+            Admin
+          </button>
+        </div>
 
         {serverError && (
           <div className="error-message" role="alert">
@@ -108,10 +152,10 @@ function Login() {
         )}
 
         <Input
-          label="Email Address"
+          label={accountType === "admin" ? "Admin Email" : "Email Address"}
           name="email"
           type="email"
-          placeholder="Enter your email"
+          placeholder={`Enter your ${accountType} email`}
           value={form.email}
           onChange={handleChange}
           error={errors.email}
@@ -127,13 +171,24 @@ function Login() {
           error={errors.password}
         />
 
-        <Button type="submit">
-          Login
+        <Button type="submit" disabled={loading}>
+          {loading
+            ? "Logging in..."
+            : `Login as ${accountType === "admin" ? "Admin" : "Customer"}`}
         </Button>
 
         <p className="auth-link">
-          Don't have an account?
-          <Link to="/register"> Register</Link>
+          {accountType === "admin" ? (
+            <>
+              Need an admin account?
+              <Link to="/admin/register"> Register</Link>
+            </>
+          ) : (
+            <>
+              Don't have a customer account?
+              <Link to="/register"> Register</Link>
+            </>
+          )}
         </p>
       </form>
     </div>

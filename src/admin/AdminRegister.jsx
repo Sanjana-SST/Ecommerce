@@ -111,7 +111,7 @@ function AdminRegister() {
       );
 
       setTimeout(() => {
-        navigate("/admin/login", { replace: true });
+        navigate("/login?role=admin", { replace: true });
       }, 1500);
 
     } catch (error) {
@@ -195,7 +195,7 @@ function AdminRegister() {
 
         <p className="auth-link">
           Already registered?
-          <Link to="/admin/login"> Login</Link>
+          <Link to="/login?role=admin"> Login</Link>
         </p>
       </form>
     </div>
