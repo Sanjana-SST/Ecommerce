@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
+import Home from "./pages/Home";
 import Account from "./pages/Account";
 
 import ProtectedRoute from "./components/common/ProtectedRoute";
