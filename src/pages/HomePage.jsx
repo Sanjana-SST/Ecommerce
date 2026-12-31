@@ -1,10 +1,52 @@
 
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-
-import products from "../data/products";
 import ProductCard from "../components/product/ProductCard";
+import { getProducts } from "../services/productService";
+
+// Check whether product is active
+const isActiveProduct = (product) => {
+  return (
+    product.status === true ||
+    product.status === 1 ||
+    String(product.status).toLowerCase() === "active"
+  );
+};
 
 function Home() {
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch products from backend
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await getProducts();
+        const data = response.data;
+
+        setProducts(
+          Array.isArray(data) ? data : data.products || []
+        );
+      } catch (error) {
+        console.error("Error fetching products:", error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProducts();
+
+    // Refresh products after admin updates them
+    window.addEventListener("productsUpdated", fetchProducts);
+
+    return () => {
+      window.removeEventListener(
+        "productsUpdated",
+        fetchProducts
+      );
+    };
+  }, []);
+
   // Featured Categories Data
   const categories = [
     {
@@ -37,7 +79,6 @@ function Home() {
     },
   ];
 
-  // Category names
   const categoryNames = [
     "Electronics",
     "Fashion",
@@ -134,11 +175,12 @@ function Home() {
         </div>
 
         {categoryNames.map((category) => {
+          // Show only active products from selected category
           const categoryProducts = products.filter(
             (product) =>
-              product.category?.toLowerCase() ===
+              product.category?.trim().toLowerCase() ===
                 category.toLowerCase() &&
-              product.featured
+              isActiveProduct(product)
           );
 
           return (
@@ -158,7 +200,11 @@ function Home() {
               </div>
 
               {/* Category Products */}
-              {categoryProducts.length > 0 ? (
+              {loading ? (
+                <p className="rounded-lg bg-white p-6 text-gray-500">
+                  Loading products...
+                </p>
+              ) : categoryProducts.length > 0 ? (
                 <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
                   {categoryProducts.map((product) => (
                     <ProductCard
@@ -169,7 +215,7 @@ function Home() {
                 </div>
               ) : (
                 <p className="rounded-lg bg-white p-6 text-gray-500">
-                  No featured products available in this category.
+                  No active products available in this category.
                 </p>
               )}
             </div>
