@@ -2,7 +2,8 @@
   width: 100%;
   padding: 30px;
   box-sizing: border-box;
-  background: #f8fafc;
+  background: #f9fafb;
+  color: #111827;
   min-height: 100vh;
 }
 
@@ -18,19 +19,19 @@
 
 .dashboard-header h2 {
   font-size: 26px;
-  color: #172033;
+  color: #111827;
   margin: 0 0 8px;
 }
 
 .dashboard-header p {
-  color: #777;
+  color: #6b7280;
   font-size: 14px;
   margin: 0;
 }
 
 .dashboard-refresh-btn {
   padding: 11px 20px;
-  background: #2563eb;
+  background: #7e22ce;
   color: white;
   border: none;
   border-radius: 7px;
@@ -41,7 +42,7 @@
 }
 
 .dashboard-refresh-btn:hover {
-  background: #1d4ed8;
+  background: #6b21a8;
 }
 
 .dashboard-refresh-btn:disabled {
@@ -61,6 +62,8 @@
 .dashboard-card {
   padding: 25px;
   border-radius: 12px;
+  border: 1px solid #f3e8ff;
+  border-left: 4px solid #9333ea;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -75,28 +78,13 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.09);
 }
 
-.dashboard-card.blue {
-  background: #dbeafe;
-}
-
-.dashboard-card.green {
-  background: #dcfce7;
-}
-
-.dashboard-card.purple {
-  background: #f3e8ff;
-}
-
-.dashboard-card.yellow {
-  background: #fef3c7;
-}
-
-.dashboard-card.orange {
-  background: #ffedd5;
-}
-
+.dashboard-card.blue,
+.dashboard-card.green,
+.dashboard-card.purple,
+.dashboard-card.yellow,
+.dashboard-card.orange,
 .dashboard-card.teal {
-  background: #ccfbf1;
+  background: #ffffff;
 }
 
 .dashboard-card-icon {
@@ -113,7 +101,7 @@
 
 .dashboard-card-content p {
   font-size: 28px;
-  color: #172033;
+  color: #7e22ce;
   font-weight: 700;
   margin: 0;
 }
@@ -122,6 +110,7 @@
 
 .dashboard-section {
   background: white;
+  border: 1px solid #f3e8ff;
   padding: 25px;
   margin-bottom: 25px;
   border-radius: 12px;
@@ -139,13 +128,13 @@
 .dashboard-section-header h3 {
   margin: 0;
   font-size: 19px;
-  color: #172033;
+  color: #111827;
 }
 
 .dashboard-section-header span {
   font-size: 13px;
-  color: #64748b;
-  background: #f1f5f9;
+  background: #f3e8ff;
+  color: #7e22ce;
   padding: 7px 12px;
   border-radius: 20px;
 }
@@ -177,8 +166,8 @@
 }
 
 .dashboard-table th {
-  background: #f5f6fa;
-  color: #475569;
+  background: #faf5ff;
+  color: #581c87;
   font-weight: 600;
 }
 
@@ -187,7 +176,7 @@
 }
 
 .dashboard-table tbody tr:hover {
-  background: #f8fafc;
+  background: #faf5ff;
 }
 
 /* Order Status */
@@ -209,8 +198,8 @@
 }
 
 .order-status.processing {
-  background: #dbeafe;
-  color: #1d4ed8;
+  background: #f3e8ff;
+  color: #7e22ce;
 }
 
 .order-status.shipped {
@@ -221,6 +210,16 @@
 .order-status.delivered {
   background: #dcfce7;
   color: #15803d;
+}
+
+.order-status.active {
+  background: #dcfce7;
+  color: #15803d;
+}
+
+.order-status.inactive {
+  background: #f3f4f6;
+  color: #6b7280;
 }
 
 /* Errors */

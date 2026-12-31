@@ -6,18 +6,18 @@
 .admin-layout {
   display: flex;
   min-height: 100vh;
-  background: #f4f6f9;
+  background: #f9fafb;
 }
 
 /* Sidebar */
 .admin-sidebar {
   width: 250px;
   min-height: 100vh;
-  background: #172033;
-  color: white;
+  background: #ffffff;
+  color: #111827;
   padding: 25px 20px;
   flex-shrink: 0;
-
+  border-right: 1px solid #f3e8ff;
   display: flex;
   flex-direction: column;
 }
@@ -25,6 +25,21 @@
 .admin-sidebar h2 {
   margin-bottom: 35px;
   font-size: 23px;
+  color: #7e22ce;
+}
+
+.admin-sidebar-logo {
+  font-size: 29px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.logo-shop {
+  color: #7e22ce;
+}
+
+.logo-ease {
+  color: #111827;
 }
 
 /* Sidebar Navigation */
@@ -35,7 +50,7 @@
 }
 
 .admin-sidebar nav a {
-  color: #cbd5e1;
+  color: #4b5563;
   text-decoration: none;
   padding: 13px 15px;
   border-radius: 6px;
@@ -43,8 +58,14 @@
 }
 
 .admin-sidebar nav a:hover {
-  background: #334155;
-  color: white;
+  background: #f3e8ff;
+  color: #7e22ce;
+}
+
+.admin-sidebar nav a.active {
+  background: #f3e8ff;
+  color: #7e22ce;
+  font-weight: 700;
 }
 
 /* Logout Button */
@@ -52,7 +73,7 @@
   width: 100%;
   margin-top: auto;
   padding: 13px;
-  background: #dc2626;
+  background: #7e22ce;
   color: white;
   border: none;
   border-radius: 6px;
@@ -61,7 +82,7 @@
 }
 
 .admin-logout:hover {
-  background: #b91c1c;
+  background: #6b21a8;
 }
 
 /* Main Content */
@@ -72,16 +93,19 @@
 
 .admin-header {
   height: 75px;
-  background: #8000d7;
+  background: #7e22ce;
   display: flex;
+  justify-content: space-between;
   align-items: center;
   padding: 0 30px;
-  box-shadow: 0 2px 8px rgb(255, 253, 253);
+  box-shadow: 0 2px 8px rgb(126 34 206 / 18%);
 }
 
+.admin-header h1,
 .admin-header h2 {
   font-size: 21px;
-  color: #172033;
+  color: #ffffff;
+  margin: 0;
 }
 
 .admin-content {
@@ -99,76 +123,3 @@
     padding: 15px;
   }
 }
-
-
-/* Sidebar background */
-.admin-sidebar {
-  background: #8000d7 !important;
-}
-
-/* ShopEase logo */
-.admin-sidebar-logo {
-  font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -1px;
-}
-
-.logo-shop {
-  color: #8000d7;
-}
-
-.logo-ease {
-  color: #172033;
-}
-
-/* Sidebar navigation text */
-.admin-sidebar a {
-  color: #172033 !important;
-  font-weight: 600;
-  transition: 0.2s ease;
-}
-
-/* Hover effect */
-.admin-sidebar a:hover {
-  background: #f3e5ff;
-  color: #172033 !important;
-}
-
-/* Sidebar background */
-.admin-sidebar {
-  background: #fdfdfd !important;
-}
-
-/* ShopEase logo */
-.admin-sidebar-logo {
-  font-size: 29px;
-  font-weight: 800;
-  letter-spacing: -1px;
-}
-
-.logo-shop {
-  color: #8000d7;
-}
-
-.logo-ease {
-  color: #172033;
-}
-
-/* Sidebar navigation text */
-.admin-sidebar a {
-  color: #172033 !important;
-  font-weight: 600;
-  transition: 0.2s ease;
-}
-
-/* Hover effect */
-.admin-sidebar a:hover {
-  background: #f3e5ff;
-  color: #172033 !important;
-}
-
-/* Keep logout button unchanged 
-.admin-sidebar button {
-  background: #ffffff;
-  color: #8000d7;
-}*/

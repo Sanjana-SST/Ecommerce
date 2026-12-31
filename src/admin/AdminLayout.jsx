@@ -1,5 +1,6 @@
-import { Outlet, Link, useNavigate } from "react-router-dom";
+import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/useAuth";
+import ProfileMenu from "../components/common/ProfileMenu";
 import "./AdminLayout.css";
 
 function AdminLayout() {
@@ -19,10 +20,10 @@ function AdminLayout() {
       </h2>
 
         <nav>
-          <Link to="/admin">Dashboard</Link>
-          <Link to="/admin/products">Products</Link>
-          <Link to="/admin/categories">Categories</Link>
-          <Link to="/admin/orders">Orders</Link>
+          <NavLink to="/admin" end>Dashboard</NavLink>
+          <NavLink to="/admin/products">Products</NavLink>
+          <NavLink to="/admin/categories">Categories</NavLink>
+          <NavLink to="/admin/orders">Orders</NavLink>
         </nav>
 
         <button onClick={handleLogout} className="admin-logout">
@@ -38,6 +39,7 @@ function AdminLayout() {
               }}>
             Welcome Admin
           </h1>
+          <ProfileMenu />
         </header>
 
         <section className="admin-content">

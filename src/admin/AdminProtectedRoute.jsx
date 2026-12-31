@@ -16,7 +16,7 @@ function AdminProtectedRoute({ children }) {
 
   // Unauthenticated visitor goes to admin login
   if (!admin) {
-    return <Navigate to="/admin/login" replace />;
+    return <Navigate to="/login?role=admin" replace />;
   }
 
   return children;

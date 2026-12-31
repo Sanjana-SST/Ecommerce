@@ -4,11 +4,12 @@ import { useCart } from "../../context/CartContext";
 import { useWishlist } from "../../context/WishlistContext";
 import { useAuth } from "../../context/useAuth";
 import CartBadge from "../cart/CartBadge";
+import ProfileMenu from "../common/ProfileMenu";
 
 function Navbar() {
   const { cartItems } = useCart();
   const { wishlist } = useWishlist();
-  const { user } = useAuth();
+  const { user, admin, loading } = useAuth();
 
   const cartCount = cartItems.reduce(
     (total, product) => total + product.quantity,
@@ -21,7 +22,6 @@ function Navbar() {
         ? "text-purple-700"
         : "text-slate-600 hover:text-purple-700"
     }`;
-
   return (
     <nav className="sticky top-0 z-50 border-b border-slate-200 bg-white shadow-sm">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4">
@@ -57,27 +57,18 @@ function Navbar() {
             My Orders
           </NavLink>
 
-          {user ? (
-            <NavLink to="/account" className={linkStyle}>
-              Account
-            </NavLink>
-          ) : (
+          {!loading && (user || admin) && <ProfileMenu />}
+
+          {!loading && !user && !admin && (
             <>
               <NavLink to="/login" className={linkStyle}>
-                Customer Login
+                Login
               </NavLink>
               <NavLink to="/register" className={linkStyle}>
                 Register
               </NavLink>
             </>
           )}
-
-          <Link
-            to="/admin/login"
-            className="rounded-lg bg-purple-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-purple-800"
-          >
-            Admin Login
-          </Link>
         </div>
       </div>
     </nav>

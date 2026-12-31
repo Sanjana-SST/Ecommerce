@@ -1,5 +1,11 @@
 
-import { BrowserRouter, Routes, Route, Outlet } from "react-router-dom";
+import {
+  BrowserRouter,
+  Routes,
+  Route,
+  Outlet,
+  Navigate
+} from "react-router-dom";
 
 import Register from "./pages/Register";
 import Login from "./pages/Login";
@@ -22,7 +28,6 @@ import OrderSuccess from "./pages/OrderSuccess";
 import MyOrders from "./pages/MyOrders";
 import NotFound from "./pages/NotFound";
 
-import AdminLogin from "./admin/AdminLogin";
 import AdminRegister from "./admin/AdminRegister";
 import AdminDashboard from "./admin/AdminDashboard";
 import AdminProtectedRoute from "./admin/AdminProtectedRoute";
@@ -51,7 +56,7 @@ function App() {
       <BrowserRouter>
         <Routes>
 
-          {/* Customer Authentication */}
+          {/* Shared customer and admin login */}
           <Route
             path="/register"
             element={
@@ -68,6 +73,12 @@ function App() {
                 <Login />
               </GuestRoute>
             }
+          />
+
+          {/* Keep old admin login URLs working with Admin selected */}
+          <Route
+            path="/admin/login"
+            element={<Navigate to="/login?role=admin" replace />}
           />
 
           {/* Public Storefront */}
@@ -91,8 +102,7 @@ function App() {
             />
           </Route>
 
-          {/* Admin Authentication */}
-          <Route path="/admin/login" element={<AdminLogin />} />
+          {/* Admin Registration */}
           <Route path="/admin/register" element={<AdminRegister />} />
 
           {/* Admin Protected Pages */}
