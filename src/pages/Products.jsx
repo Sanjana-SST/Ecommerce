@@ -4,8 +4,8 @@ import { useSearchParams } from "react-router-dom";
 
 import Header from "../components/common/Header";
 import Footer from "../components/common/Footer";
-
 import ProductCard from "../components/product/ProductCard";
+
 import {
   getProducts,
   getCategories,
@@ -31,12 +31,21 @@ function Products() {
 
   const productsPerPage = 4;
 
-  // Load categories and all products for brand options
+  // Update category when URL changes
+  useEffect(() => {
+    setCategory(searchParams.get("category") || "All");
+    setCurrentPage(1);
+  }, [searchParams]);
+
+  // Load initial products and categories
   useEffect(() => {
     async function loadInitialData() {
       try {
         const [productResponse, categoryResponse] =
-          await Promise.all([getProducts(), getCategories()]);
+          await Promise.all([
+            getProducts(),
+            getCategories(),
+          ]);
 
         const updatedProducts = productResponse.data.map(
           (product) => ({
@@ -46,17 +55,19 @@ function Products() {
         );
 
         setAllProducts(updatedProducts);
-        setCategories(categoryResponse.data);
+
+        setCategories(
+          categoryResponse.data.map((item) => item.name)
+        );
       } catch (err) {
         console.error("Unable to load initial data:", err);
-        setError(true);
       }
     }
 
     loadInitialData();
   }, []);
 
-  // Fetch products using backend search, category and sorting
+  // Fetch products from backend
   const loadProducts = useCallback(async () => {
     try {
       setLoading(true);
@@ -71,14 +82,15 @@ function Products() {
 
       const response = await getProducts({
         search: search.trim() || undefined,
-        category: category === "All" ? undefined : category,
         sort: sortValue,
       });
 
-      const updatedProducts = response.data.map((product) => ({
-        ...product,
-        brand: product.specifications?.brand || "Other",
-      }));
+      const updatedProducts = response.data.map(
+        (product) => ({
+          ...product,
+          brand: product.specifications?.brand || "Other",
+        })
+      );
 
       setProducts(updatedProducts);
     } catch (err) {
@@ -87,7 +99,7 @@ function Products() {
     } finally {
       setLoading(false);
     }
-  }, [search, category, sort]);
+  }, [search, sort]);
 
   useEffect(() => {
     loadProducts();
@@ -99,6 +111,31 @@ function Products() {
     ...new Set(allProducts.map((product) => product.brand)),
   ];
 
+  // Apply category and brand filters
+  const filteredProducts = products.filter((product) => {
+    const categoryMatch =
+      category === "All" ||
+      product.category?.toLowerCase() === category.toLowerCase();
+
+    const brandMatch =
+      brand === "All" || product.brand === brand;
+
+    return categoryMatch && brandMatch;
+  });
+
+  // Pagination
+  const totalPages = Math.ceil(
+    filteredProducts.length / productsPerPage
+  );
+
+  const startIndex = (currentPage - 1) * productsPerPage;
+
+  const currentProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + productsPerPage
+  );
+
+  // Clear filters
   function clearFilters() {
     setSearch("");
     setSort("default");
@@ -113,26 +150,12 @@ function Products() {
     category !== "All" ||
     brand !== "All";
 
-  const filteredProducts = products.filter(
-    (product) => brand === "All" || product.brand === brand
-  );
-
-  const totalPages = Math.ceil(
-    filteredProducts.length / productsPerPage
-  );
-
-  const startIndex = (currentPage - 1) * productsPerPage;
-
-  const currentProducts = filteredProducts.slice(
-    startIndex,
-    startIndex + productsPerPage
-  );
-
   return (
     <>
       <Header />
 
       <main className="min-h-screen bg-gray-50 p-6 md:p-8">
+
         <h1 className="mb-6 text-3xl font-bold">
           All Products
         </h1>
@@ -183,6 +206,7 @@ function Products() {
 
         {/* Brand and Sorting */}
         <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2">
+
           <select
             value={brand}
             onChange={(e) => {
@@ -210,6 +234,7 @@ function Products() {
             <option value="low">Price: Low to High</option>
             <option value="high">Price: High to Low</option>
           </select>
+
         </div>
 
         {/* Clear Filters */}
@@ -263,7 +288,9 @@ function Products() {
           </div>
         ) : (
           <>
+            {/* Product Cards */}
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+
               {currentProducts.length > 0 ? (
                 currentProducts.map((product) => (
                   <ProductCard
@@ -289,11 +316,13 @@ function Products() {
                   </button>
                 </div>
               )}
+
             </div>
 
             {/* Pagination */}
             {totalPages > 1 && (
               <div className="mt-10 flex items-center justify-center gap-4">
+
                 <button
                   onClick={() =>
                     setCurrentPage((page) => page - 1)
@@ -317,10 +346,13 @@ function Products() {
                 >
                   Next
                 </button>
+
               </div>
             )}
+
           </>
         )}
+
       </main>
 
       <Footer />

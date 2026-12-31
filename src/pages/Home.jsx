@@ -1,8 +1,8 @@
 
-import HomeOmkar from "./HomeOmkar";
+import HomePage from "./HomePage";
 
 function Home() {
-  return <HomeOmkar />;
+  return <HomePage />;
 }
 
 export default Home;
