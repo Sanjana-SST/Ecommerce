@@ -2,7 +2,7 @@
 function CartBadge({ count = 0 }) {
   return (
     <span className="relative inline-flex items-center">
-      <span className="text-lg font-medium text-gray-700">
+      <span className="text-sm font-medium text-gray-700">
         Cart
       </span>
 
