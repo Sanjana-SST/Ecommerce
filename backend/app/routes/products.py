@@ -1,4 +1,6 @@
 
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from sqlalchemy import or_
@@ -11,6 +13,35 @@ router = APIRouter(
     prefix="/api",
     tags=["Products"]
 )
+
+
+# =====================================
+# FORMAT PRODUCT RESPONSE
+# =====================================
+
+def format_product(product):
+    specifications = product.specifications
+
+    if isinstance(specifications, str):
+        try:
+            specifications = json.loads(specifications)
+        except (json.JSONDecodeError, TypeError):
+            specifications = {}
+
+    return {
+        "id": product.id,
+        "name": product.name,
+        "category": product.category,
+        "price": product.price,
+        "stock": product.stock,
+        "rating": product.rating,
+        "reviews": product.reviews,
+        "description": product.description,
+        "specifications": specifications or {},
+        "discount": product.discount,
+        "image": product.image,
+        "status": product.status
+    }
 
 
 # =====================================
@@ -39,10 +70,16 @@ def get_products(
 
     if sort == "price_low":
         query = query.order_by(Product.price.asc())
+
     elif sort == "price_high":
         query = query.order_by(Product.price.desc())
 
-    return query.all()
+    products = query.all()
+
+    return [
+        format_product(product)
+        for product in products
+    ]
 
 
 # =====================================
@@ -67,7 +104,7 @@ def get_product(
             detail="Product not found"
         )
 
-    return product
+    return format_product(product)
 
 
 # =====================================
@@ -83,14 +120,27 @@ def create_product(
     product_data: ProductCreate,
     db: Session = Depends(get_db)
 ):
-    product = Product(**product_data.model_dump())
+    data = product_data.model_dump()
+
+    if isinstance(data.get("specifications"), str):
+        try:
+            data["specifications"] = json.loads(
+                data["specifications"]
+            )
+        except json.JSONDecodeError:
+            raise HTTPException(
+                status_code=422,
+                detail="Specifications must contain valid JSON"
+            )
+
+    product = Product(**data)
 
     try:
         db.add(product)
         db.commit()
         db.refresh(product)
 
-        return product
+        return format_product(product)
 
     except Exception:
         db.rollback()
@@ -148,6 +198,17 @@ def update_product(
             detail="No product data provided"
         )
 
+    if isinstance(product_data.get("specifications"), str):
+        try:
+            product_data["specifications"] = json.loads(
+                product_data["specifications"]
+            )
+        except json.JSONDecodeError:
+            raise HTTPException(
+                status_code=422,
+                detail="Specifications must contain valid JSON"
+            )
+
     try:
         for field, value in product_data.items():
             setattr(product, field, value)
@@ -155,7 +216,7 @@ def update_product(
         db.commit()
         db.refresh(product)
 
-        return product
+        return format_product(product)
 
     except Exception:
         db.rollback()

@@ -1,7 +1,16 @@
 
-from pydantic import BaseModel, ConfigDict, Field, AliasChoices
+import json
+
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    AliasChoices,
+    field_validator
+)
 from typing import Optional, Any
 from datetime import datetime
+
 
 # =========================
 # PRODUCT SCHEMAS
@@ -20,6 +29,23 @@ class ProductBase(BaseModel):
     image: Optional[str] = None
     status: bool = True
 
+    @field_validator("specifications", mode="before")
+    @classmethod
+    def parse_specifications(cls, value):
+        if value is None:
+            return {}
+
+        if isinstance(value, str):
+            try:
+                value = json.loads(value)
+            except json.JSONDecodeError:
+                return {}
+
+        if not isinstance(value, dict):
+            return {}
+
+        return value
+
 
 class ProductCreate(ProductBase):
     pass
@@ -29,7 +55,6 @@ class ProductResponse(ProductBase):
     id: int
 
     model_config = ConfigDict(from_attributes=True)
-
 
 
 # =========================
@@ -45,9 +70,14 @@ class OrderCreate(BaseModel):
     customer_name: str
     email: str
     phone: str
+
     delivery_address: str = Field(
-        validation_alias=AliasChoices("delivery_address", "address")
+        validation_alias=AliasChoices(
+            "delivery_address",
+            "address"
+        )
     )
+
     items: list[OrderItemCreate]
 
 
@@ -77,7 +107,6 @@ class OrderResponse(BaseModel):
     items: list[OrderItemResponse] = Field(default_factory=list)
 
     model_config = ConfigDict(from_attributes=True)
-
 
 
 # =========================

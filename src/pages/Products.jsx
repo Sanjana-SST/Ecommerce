@@ -11,6 +11,15 @@ import {
   getCategories,
 } from "../services/productService";
 
+// Check product activation status
+const isActiveProduct = (product) => {
+  return (
+    product.status === true ||
+    product.status === 1 ||
+    String(product.status).toLowerCase() === "active"
+  );
+};
+
 function Products() {
   const [searchParams] = useSearchParams();
 
@@ -37,37 +46,23 @@ function Products() {
     setCurrentPage(1);
   }, [searchParams]);
 
-  // Load initial products and categories
+  // Load categories
   useEffect(() => {
-    async function loadInitialData() {
+    async function loadCategories() {
       try {
-        const [productResponse, categoryResponse] =
-          await Promise.all([
-            getProducts(),
-            getCategories(),
-          ]);
-
-        const updatedProducts = productResponse.data.map(
-          (product) => ({
-            ...product,
-            brand: product.specifications?.brand || "Other",
-          })
-        );
-
-        setAllProducts(updatedProducts);
-
+        const response = await getCategories();
         setCategories(
-          categoryResponse.data.map((item) => item.name)
+          response.data.map((item) => item.name)
         );
       } catch (err) {
-        console.error("Unable to load initial data:", err);
+        console.error("Unable to load categories:", err);
       }
     }
 
-    loadInitialData();
+    loadCategories();
   }, []);
 
-  // Fetch products from backend
+  // Fetch active products from backend
   const loadProducts = useCallback(async () => {
     try {
       setLoading(true);
@@ -85,14 +80,20 @@ function Products() {
         sort: sortValue,
       });
 
-      const updatedProducts = response.data.map(
-        (product) => ({
+      const data = response.data;
+
+      const updatedProducts = (
+        Array.isArray(data) ? data : data.products || []
+      )
+        .filter(isActiveProduct)
+        .map((product) => ({
           ...product,
           brand: product.specifications?.brand || "Other",
-        })
-      );
+        }));
 
       setProducts(updatedProducts);
+      setAllProducts(updatedProducts);
+
     } catch (err) {
       console.error("Unable to load products:", err);
       setError(true);
@@ -101,8 +102,18 @@ function Products() {
     }
   }, [search, sort]);
 
+  // Load products and refresh after admin updates
   useEffect(() => {
     loadProducts();
+
+    window.addEventListener("productsUpdated", loadProducts);
+
+    return () => {
+      window.removeEventListener(
+        "productsUpdated",
+        loadProducts
+      );
+    };
   }, [loadProducts]);
 
   // Get unique brands
@@ -115,7 +126,8 @@ function Products() {
   const filteredProducts = products.filter((product) => {
     const categoryMatch =
       category === "All" ||
-      product.category?.toLowerCase() === category.toLowerCase();
+      product.category?.trim().toLowerCase() ===
+        category.trim().toLowerCase();
 
     const brandMatch =
       brand === "All" || product.brand === brand;
