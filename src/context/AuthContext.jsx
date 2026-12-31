@@ -1,105 +1,321 @@
-import { useState } from "react";
+
+import {
+  useState,
+  useEffect,
+  useCallback
+} from "react";
+
 import AuthContext from "./AuthContextData";
 
-const API_URL = "http://127.0.0.1:8000/api/auth";
+// =========================
+// API CONFIGURATION
+// =========================
 
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(
-    () => JSON.parse(localStorage.getItem("user")) || null
+const API_URL = "http://localhost:8000/api/auth";
+
+// =========================
+// API REQUEST FUNCTION
+// =========================
+
+const apiRequest = async (
+  endpoint,
+  data = null,
+  method = "POST",
+  sessionToken = null
+) => {
+  const headers = {
+    "Content-Type": "application/json",
+  };
+
+  if (sessionToken) {
+    headers.Authorization = `Bearer ${sessionToken}`;
+  }
+
+  const response = await fetch(
+    `${API_URL}${endpoint}`,
+    {
+      method,
+      credentials: "omit",
+      headers,
+      ...(data ? {
+        body: JSON.stringify(data)
+      } : {}),
+    }
   );
 
-  const [admin, setAdmin] = useState(
-    () => JSON.parse(localStorage.getItem("admin")) || null
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      result.detail || "Something went wrong"
+    );
+  }
+
+  return result;
+};
+
+// =========================
+// AUTH PROVIDER
+// =========================
+
+function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [admin, setAdmin] = useState(null);
+  const [sessionToken, setSessionToken] = useState(
+    () => sessionStorage.getItem("sessionToken")
   );
 
-  const [token, setToken] = useState(
-    () => localStorage.getItem("token") || null
-  );
+  const [loading, setLoading] = useState(true);
 
-  const apiRequest = async (endpoint, data) => {
-    const response = await fetch(`${API_URL}${endpoint}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-      },
-      body: JSON.stringify(data),
-    });
+  // =========================
+  // CHECK EXISTING SESSION
+  // =========================
 
-    const result = await response.json();
+  const checkSession = useCallback(async () => {
+    const storedToken = sessionStorage.getItem("sessionToken");
 
-    if (!response.ok) {
-      throw new Error(result.detail || "Something went wrong");
+    if (!storedToken) {
+      setUser(null);
+      setAdmin(null);
+      setSessionToken(null);
+      setLoading(false);
+      return null;
     }
 
-    return result;
+    try {
+      const result = await apiRequest(
+        "/me",
+        null,
+        "GET",
+        storedToken
+      );
+
+      if (result.role === "admin") {
+        setAdmin(result);
+        setUser(null);
+      } else {
+        setUser(result);
+        setAdmin(null);
+      }
+
+      return result;
+
+    } catch (error) {
+      sessionStorage.removeItem("sessionToken");
+      setUser(null);
+      setAdmin(null);
+      setSessionToken(null);
+
+      throw error;
+
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  // =========================
+  // INITIAL SESSION CHECK
+  // =========================
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      const storedToken = sessionStorage.getItem("sessionToken");
+
+      if (!storedToken) {
+        if (active) {
+          setLoading(false);
+        }
+
+        return;
+      }
+
+      try {
+        const result = await apiRequest(
+          "/me",
+          null,
+          "GET",
+          storedToken
+        );
+
+        if (!active) return;
+
+        if (result.role === "admin") {
+          setAdmin(result);
+          setUser(null);
+        } else {
+          setUser(result);
+          setAdmin(null);
+        }
+
+      } catch {
+        if (active) {
+          sessionStorage.removeItem("sessionToken");
+          setSessionToken(null);
+          setUser(null);
+          setAdmin(null);
+        }
+
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    };
+
+    restoreSession();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // =========================
+  // CUSTOMER REGISTER
+  // =========================
+
+  const registerUser = async (userData) => {
+    return await apiRequest(
+      "/register",
+      userData
+    );
   };
 
-  const registerUser = (data) => apiRequest("/register", data);
+  // =========================
+  // ADMIN REGISTER
+  // =========================
 
-  const registerAdmin = (data) => apiRequest("/admin/register", data);
+  const registerAdmin = async (adminData) => {
+    return await apiRequest(
+      "/admin/register",
+      adminData
+    );
+  };
+
+  // =========================
+  // CUSTOMER LOGIN
+  // =========================
 
   const loginUser = async (email, password) => {
-    const result = await apiRequest("/login", { email, password });
+    const result = await apiRequest(
+      "/login",
+      {
+        email,
+        password,
+      }
+    );
 
-    localStorage.removeItem("admin");
+    if (!result.session_token) {
+      throw new Error("The server did not return a session token.");
+    }
+
+    sessionStorage.setItem("sessionToken", result.session_token);
+    setSessionToken(result.session_token);
+
+    const loggedInUser = result.user;
+
+    setUser(loggedInUser);
     setAdmin(null);
-
-    localStorage.setItem("user", JSON.stringify(result.user));
-    localStorage.setItem("token", result.token);
-
-    setUser(result.user);
-    setToken(result.token);
 
     return result;
   };
+
+  // =========================
+  // ADMIN LOGIN
+  // =========================
 
   const loginAdmin = async (email, password) => {
-    const result = await apiRequest("/admin/login", { email, password });
+    const result = await apiRequest(
+      "/admin/login",
+      {
+        email,
+        password,
+      }
+    );
 
-    localStorage.removeItem("user");
+    if (!result.session_token) {
+      throw new Error("The server did not return a session token.");
+    }
+
+    sessionStorage.setItem("sessionToken", result.session_token);
+    setSessionToken(result.session_token);
+
+    const loggedInAdmin = result.user;
+
+    setAdmin(loggedInAdmin);
     setUser(null);
-
-    localStorage.setItem("admin", JSON.stringify(result.user));
-    localStorage.setItem("token", result.token);
-
-    setAdmin(result.user);
-    setToken(result.token);
 
     return result;
   };
 
-  const logoutUser = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
+  // =========================
+  // CUSTOMER LOGOUT
+  // =========================
 
-    setUser(null);
-    setToken(null);
+  const logoutUser = async () => {
+    try {
+      await apiRequest(
+        "/logout",
+        null,
+        "POST",
+        sessionToken
+      );
+    } finally {
+      sessionStorage.removeItem("sessionToken");
+      setSessionToken(null);
+      setUser(null);
+      setAdmin(null);
+    }
   };
 
-  const logoutAdmin = () => {
-    localStorage.removeItem("admin");
-    localStorage.removeItem("token");
+  // =========================
+  // ADMIN LOGOUT
+  // =========================
 
-    setAdmin(null);
-    setToken(null);
+  const logoutAdmin = async () => {
+    try {
+      await apiRequest(
+        "/logout",
+        null,
+        "POST",
+        sessionToken
+      );
+    } finally {
+      sessionStorage.removeItem("sessionToken");
+      setSessionToken(null);
+      setUser(null);
+      setAdmin(null);
+    }
+  };
+
+  // =========================
+  // CONTEXT VALUE
+  // =========================
+
+  const value = {
+    user,
+    admin,
+    loading,
+
+    registerUser,
+    registerAdmin,
+
+    loginUser,
+    loginAdmin,
+
+    logoutUser,
+    logoutAdmin,
+
+    checkSession,
   };
 
   return (
-    <AuthContext.Provider
-      value={{
-        user,
-        admin,
-        token,
-        registerUser,
-        registerAdmin,
-        loginUser,
-        loginAdmin,
-        logoutUser,
-        logoutAdmin,
-      }}
-    >
+    <AuthContext.Provider value={value}>
       {children}
     </AuthContext.Provider>
   );
 }
+
+export { AuthProvider };
+export default AuthProvider;
