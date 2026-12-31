@@ -14,7 +14,9 @@ function AdminLayout() {
   return (
     <div className="admin-layout">
       <aside className="admin-sidebar">
-        <h2>Admin Panel</h2>
+      <h2 className="admin-sidebar-logo">
+        <span className="logo-shop">Shop</span><span className="logo-ease">Ease.</span>
+      </h2>
 
         <nav>
           <Link to="/admin">Dashboard</Link>
@@ -30,7 +32,12 @@ function AdminLayout() {
 
       <main className="admin-main">
         <header className="admin-header">
-          <h2>Welcome, Admin</h2>
+         <h1 style={{ 
+            fontWeight: "bold", 
+            fontSize: "26px" 
+              }}>
+            Welcome Admin
+          </h1>
         </header>
 
         <section className="admin-content">
