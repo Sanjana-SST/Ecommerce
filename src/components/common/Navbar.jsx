@@ -47,8 +47,8 @@ function Navbar() {
             </span>
           </Link>
 
-          <Link to="/cart" className="hover:text-purple-700 font-medium">
-            Cart
+         <Link to="/cart" className="hover:text-purple-700 font-medium">
+                Cart
           </Link>
 
           <Link to="/login" className="hover:text-purple-700 font-medium">

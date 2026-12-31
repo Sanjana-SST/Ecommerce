@@ -10,11 +10,12 @@ import GuestRoute from "./components/common/GuestRoute";
 
 import Navbar from "./components/layout/Navbar";
 import Footer from "./components/common/Footer";
+
 import Products from "./pages/Products";
 import ProductDetails from "./pages/ProductDetails";
 import Wishlist from "./pages/Wishlist";
 import Cart from "./pages/Cart";
-import Home from "./pages/HomePage";
+import Home from "./pages/Home";
 import Checkout from "./pages/Checkout";
 import OrderSuccess from "./pages/OrderSuccess";
 import MyOrders from "./pages/MyOrders";
@@ -68,7 +69,7 @@ function App() {
             }
           />
 
-          {/* Public ShopEase storefront */}
+          {/* Public Storefront */}
           <Route element={<ShoppingLayout />}>
             <Route path="/" element={<Home />} />
             <Route path="/products" element={<Products />} />
@@ -78,6 +79,7 @@ function App() {
             <Route path="/checkout" element={<Checkout />} />
             <Route path="/order-success/:id" element={<OrderSuccess />} />
             <Route path="/my-orders" element={<MyOrders />} />
+
             <Route
               path="/account"
               element={
